@@ -8,6 +8,14 @@ import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [
+    { title: "Iniciar sesión | We Fix You" },
+    { name: "description", content: "Accede a tu cuenta de We Fix You o recupera tu contraseña." },
+    { property: "og:title", content: "Iniciar sesión | We Fix You" },
+    { property: "og:description", content: "Accede a tu cuenta de fisioterapia deportiva We Fix You." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: LoginPage,
   validateSearch: (s: Record<string, unknown>): { next?: string } =>
     typeof s.next === "string" ? { next: s.next } : {},
@@ -54,6 +62,11 @@ function LoginPage() {
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
               <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <div className="flex justify-end">
+              <Button asChild variant="link" className="px-0">
+                <Link to="/recuperar-password">¿Olvidaste tu contraseña?</Link>
+              </Button>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Entrando…" : "Entrar"}

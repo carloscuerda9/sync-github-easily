@@ -43,8 +43,6 @@ export const Route = createRootRoute({
       { property: "og:type", content: "website" },
       { name: "twitter:title", content: "We Fix You — Fisioterapia" },
       { name: "twitter:description", content: "Plataforma de gestión para fisioterapeutas y deportistas. Reserva citas, controla tu historial y comunícate con tu fisio." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9b3d5868-098d-40ce-8b6f-33643841e626/id-preview-6d9b7e1d--94187a79-5af4-4d12-ab76-59e4093a263b.lovable.app-1777638725135.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/9b3d5868-098d-40ce-8b6f-33643841e626/id-preview-6d9b7e1d--94187a79-5af4-4d12-ab76-59e4093a263b.lovable.app-1777638725135.png" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

@@ -6,6 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Activity, Calendar, MessageSquare, FileText, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "We Fix You | Fisioterapia deportiva para tu club" },
+    { name: "description", content: "Gestiona tus citas de fisioterapia, lesiones y comunicación con el fisio de tu club en We Fix You." },
+    { property: "og:title", content: "We Fix You | Fisioterapia deportiva para tu club" },
+    { property: "og:description", content: "Citas, historial y comunicación entre deportistas y fisioterapeutas de tu club." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Landing,
 });
 
