@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -359,18 +358,6 @@ function AdminActas() {
         </div>
       </div>
 
-      {clubs.length > 1 && (
-        <div className="mb-4 max-w-xs">
-          <Label className="mb-1 block text-xs">Club</Label>
-          <Select value={clubId} onValueChange={(v) => { setClubId(v); setBorrador(null); setAbierto(null); }}>
-            <SelectTrigger aria-label="Club"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {clubs.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
       {leyendo && (
         <p className="mb-4 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground" role="status">
           Leyendo el acta. Puede tardar hasta medio minuto.
@@ -472,7 +459,7 @@ function AdminActas() {
           <TabsContent value="actas" className="space-y-3">
             {matches.length === 0 && (
               <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                Todavía no hay actas en {club?.name ?? "este club"}. Selecciona otro club o pulsa «Subir acta» para añadir la primera.
+                Todavía no hay actas en {club?.name ?? "este club"}. Pulsa «Subir acta» para añadir la primera.
               </p>
             )}
             {matches.map((m) => (
