@@ -10,6 +10,7 @@
 Verification: password validation tests pass. The published login returned HTTP 200 and showed the recovery link. A real recovery request for the administrator account returned HTTP 200 with neutral confirmation; mobile layout and invalid-link protection passed with no browser errors. Actual email delivery and the password change remain unverified pending the account holder's confirmation.
 # Actas
 
+- [x] Corregir la selección inicial de club para mostrar las actas existentes: siete actas visibles con ambas cuentas propietarias, en ordenador y móvil, también tras recargar y cambiar de club.
 - [x] Owner-only Actas section: upload PDF, review, save, list, delete.
 - [x] Charts: total minutes, last-28-days load, per-match minutes, summary table.
 - [x] Match calendar with separate match load and accumulated load through the selected date.

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { historialHastaFecha, porcentajeMinutos } from "../src/lib/acta-calendar";
+import { clubInicialActas, historialHastaFecha, porcentajeMinutos } from "../src/lib/acta-calendar";
+
+describe("club inicial de las actas compartidas", () => {
+  it("muestra el club con actas en vez del primer club vacío", () => {
+    expect(clubInicialActas([{ id: "vacio" }, { id: "liceo" }], "liceo")).toBe("liceo");
+  });
+  it("permite empezar cuando aún no hay actas", () => {
+    expect(clubInicialActas([{ id: "liceo" }], null)).toBe("liceo");
+    expect(clubInicialActas([], null)).toBe("");
+  });
+});
 
 describe("porcentaje sobre todos los partidos del equipo", () => {
   it("40 de 80 minutos son el 50 %", () => {

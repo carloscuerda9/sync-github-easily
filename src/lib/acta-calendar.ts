@@ -1,3 +1,8 @@
+/** Prefer a club with existing actas over the first alphabetically sorted club. */
+export function clubInicialActas(clubs: { id: string }[], clubConActa: string | null) {
+  return clubs.find((club) => club.id === clubConActa)?.id ?? clubs[0]?.id ?? "";
+}
+
 export function porcentajeMinutos(minutos: number, partidosEquipo: number) {
   return partidosEquipo > 0 ? Math.round((minutos / (80 * partidosEquipo)) * 1000) / 10 : 0;
 }

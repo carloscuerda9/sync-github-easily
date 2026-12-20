@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { useIsOwner } from "@/lib/owner";
 import { leerActa } from "@/lib/actas.functions";
+import { clubInicialActas } from "@/lib/acta-calendar";
 import {
   calcularLineas,
   equipoDelClub,
@@ -35,7 +36,15 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/actas")({
-  head: () => ({ meta: [{ title: "Actas — We Fix You" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [
+    { title: "Actas — We Fix You" },
+    { name: "description", content: "Actas compartidas del club, calendario de partidos y cargas de los jugadores." },
+    { property: "og:title", content: "Actas — We Fix You" },
+    { property: "og:description", content: "Actas compartidas del club, calendario de partidos y cargas de los jugadores." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
   component: AdminActas,
 });
 
@@ -101,6 +110,7 @@ function AdminActas() {
   const { profile, loading: authLoading } = useAuth();
   const leer = useServerFn(leerActa);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cargaVersion = useRef(0);
 
   const [clubs, setClubs] = useState<ClubRow[]>([]);
   const [clubId, setClubId] = useState("");
@@ -118,18 +128,26 @@ function AdminActas() {
   useEffect(() => {
     if (!isOwner) return;
     (async () => {
-      const { data, error } = await supabase.from("clubs").select("id,name").order("name");
-      if (error) toast.error("No se han podido cargar los clubes");
+      const [{ data, error }, ultima] = await Promise.all([
+        supabase.from("clubs").select("id,name").order("name"),
+        supabase.from("matches").select("club_id,acta_players!inner(id)")
+          .limit(1, { referencedTable: "acta_players" })
+          .order("fecha", { ascending: false }).order("id").limit(1),
+      ]);
+      if (error || ultima.error) toast.error("No se han podido cargar los clubes con actas");
       const lista = (data ?? []) as ClubRow[];
       setClubs(lista);
-      const primero = lista[0];
-      if (primero) setClubId(primero.id);
+      const inicial = clubInicialActas(lista, ultima.data?.[0]?.club_id ?? null);
+      if (inicial) setClubId(inicial);
       else setLoading(false);
     })();
   }, [isOwner]);
 
   const cargar = useCallback(async () => {
     if (!clubId) return;
+    const version = ++cargaVersion.current;
+    setLoading(true);
+    setMatches([]);
     const lista: MatchRow[] = [];
     for (let offset = 0; ; ) {
       const { data, error } = await supabase
@@ -140,6 +158,7 @@ function AdminActas() {
         .order("fecha", { ascending: false })
         .order("id")
         .range(offset, offset + 199);
+      if (version !== cargaVersion.current) return;
       if (error) {
         setLoading(false);
         toast.error("No se han podido cargar las actas");
@@ -453,7 +472,7 @@ function AdminActas() {
           <TabsContent value="actas" className="space-y-3">
             {matches.length === 0 && (
               <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                Todavía no hay actas. Pulsa «Subir acta» para añadir la primera.
+                Todavía no hay actas en {club?.name ?? "este club"}. Selecciona otro club o pulsa «Subir acta» para añadir la primera.
               </p>
             )}
             {matches.map((m) => (
