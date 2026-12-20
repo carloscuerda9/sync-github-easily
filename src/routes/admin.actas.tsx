@@ -134,8 +134,9 @@ function AdminActas() {
     const [m, c] = await Promise.all([
       supabase
         .from("matches")
-        .select("id,fecha,rival,competicion,local_visitante,resultado_favor,resultado_contra,acta_ref")
+        .select("id,fecha,rival,competicion,local_visitante,resultado_favor,resultado_contra,acta_ref,acta_players!inner(id)")
         .eq("club_id", clubId)
+        .limit(1, { referencedTable: "acta_players" })
         .order("fecha", { ascending: false })
         .order("id")
         .limit(200),
@@ -152,7 +153,7 @@ function AdminActas() {
       toast.error("No se han podido cargar las actas");
       return;
     }
-    setMatches((m.data ?? []) as MatchRow[]);
+    setMatches((m.data ?? []).map(({ acta_players: _omit, ...rest }) => rest) as MatchRow[]);
     setCarga(
       (c.data ?? []).map((r) => ({
         nombre_normalizado: r.nombre_normalizado ?? "",
@@ -225,16 +226,24 @@ function AdminActas() {
     try {
       const codigo = borrador.acta.codigo?.trim() || null;
       const rivalNombre = rival.nombre.trim().slice(0, 200) || "Rival";
-      let repetida = supabase.from("matches").select("id", { count: "exact", head: true }).eq("club_id", clubId);
+      // Un partido ya registrado por el cuerpo técnico se reutiliza; solo se rechaza si ya tiene acta.
+      let repetida = supabase.from("matches").select("id").eq("club_id", clubId);
       repetida = codigo ? repetida.eq("acta_ref", codigo) : repetida.eq("fecha", borrador.fecha).eq("rival", rivalNombre);
-      const dup = await repetida;
+      const dup = await repetida.order("id").limit(1);
       if (dup.error) throw dup.error;
-      if ((dup.count ?? 0) > 0) {
-        toast.error("Esta acta ya está guardada. Bórrala primero si quieres volver a subirla.");
-        return;
+      const existente = dup.data?.[0] ?? null;
+      if (existente) {
+        const ya = await supabase.from("acta_players").select("id", { count: "exact", head: true }).eq("match_id", existente.id);
+        if (ya.error) throw ya.error;
+        if ((ya.count ?? 0) > 0) {
+          toast.error("Esta acta ya está guardada. Bórrala primero si quieres volver a subirla.");
+          return;
+        }
       }
 
-      const { data: match, error } = await supabase
+      const { data: match, error } = existente
+        ? { data: existente, error: null }
+        : await supabase
         .from("matches")
         .insert({
           club_id: clubId,
@@ -272,7 +281,7 @@ function AdminActas() {
       }));
       const ins = await supabase.from("acta_players").insert(filas);
       if (ins.error) {
-        await supabase.from("matches").delete().eq("id", match.id);
+        if (!existente) await supabase.from("matches").delete().eq("id", match.id);
         throw ins.error;
       }
       toast.success("Acta guardada");
@@ -303,8 +312,13 @@ function AdminActas() {
 
   const borrar = async () => {
     if (!aBorrar) return;
-    const { error } = await supabase.from("matches").delete().eq("id", aBorrar.id);
+    // Se borran los datos del acta; el partido solo si no tiene minutos registrados por el cuerpo técnico.
+    const id = aBorrar.id;
     setABorrar(null);
+    const del = await supabase.from("acta_players").delete().eq("match_id", id);
+    const otros = del.error ? null : await supabase.from("match_minutes").select("id", { count: "exact", head: true }).eq("match_id", id);
+    const error =
+      del.error ?? otros?.error ?? ((otros?.count ?? 0) === 0 ? (await supabase.from("matches").delete().eq("id", id)).error : null);
     if (error) {
       toast.error("No se ha podido borrar el acta");
       return;
@@ -517,7 +531,7 @@ function AdminActas() {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Borrar esta acta?</AlertDialogTitle>
             <AlertDialogDescription>
-              Se borrará el partido contra {aBorrar?.rival} y los minutos de sus jugadores. No se puede deshacer.
+              Se borrarán los datos del acta contra {aBorrar?.rival} y los minutos de sus jugadores. No se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
