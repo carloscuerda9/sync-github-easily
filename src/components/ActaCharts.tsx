@@ -8,7 +8,7 @@ import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
-import { historialHastaFecha } from "@/lib/acta-calendar";
+import { historialHastaFecha, porcentajeMinutos } from "@/lib/acta-calendar";
 
 export interface CargaJugador {
   nombre_normalizado: string;
@@ -44,16 +44,18 @@ function BarrasJugadores({
   data,
   dataKey,
   config,
+  porcentual = false,
 }: {
   data: CargaJugador[];
   dataKey: "minutos_total" | "minutos_28d";
   config: ChartConfig;
+  porcentual?: boolean;
 }) {
   return (
-    <ChartContainer config={config} className="aspect-auto w-full" style={{ height: Math.max(160, data.length * 26 + 40) }}>
+    <ChartContainer config={porcentual ? { [dataKey]: { label: "Porcentaje", color: config[dataKey]?.color ?? "var(--primary)" } } : config} className="aspect-auto w-full" style={{ height: Math.max(160, data.length * 26 + 40) }}>
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid horizontal={false} />
-        <XAxis type="number" allowDecimals={false} />
+        <XAxis type="number" allowDecimals={false} domain={porcentual ? [0, 100] : [0, "auto"]} tickFormatter={(v: number) => porcentual ? `${v}%` : `${v}`} />
         <YAxis
           type="category"
           dataKey="nombre"
@@ -63,7 +65,7 @@ function BarrasJugadores({
           tick={{ fontSize: 10 }}
           tickFormatter={(v: string) => (v.length > 20 ? `${v.slice(0, 19)}…` : v)}
         />
-        <ChartTooltip content={<ChartTooltipContent />} />
+        <ChartTooltip content={<ChartTooltipContent formatter={(value) => `${value}${porcentual ? " %" : " min"}`} />} />
         <Bar dataKey={dataKey} fill={`var(--color-${dataKey})`} radius={4} />
       </BarChart>
     </ChartContainer>
@@ -72,6 +74,7 @@ function BarrasJugadores({
 
 export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id: string; fecha: string; rival: string }[] }) {
   const [jugador, setJugador] = useState<string>("");
+  const [porcentual, setPorcentual] = useState(false);
   const [partidos, setPartidos] = useState<PartidoJugador[]>([]);
   const [seleccion, setSeleccion] = useState(matches[0]?.id ?? "");
   const elegido = matches.find((m) => m.id === seleccion) ?? matches[0];
@@ -80,6 +83,12 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
   const [errorCarga, setErrorCarga] = useState(false);
   const [intento, setIntento] = useState(0);
   const [mes, setMes] = useState(() => elegido ? parseISO(elegido.fecha) : new Date());
+  const hastaFecha = matches.filter((m) => m.fecha <= (elegido?.fecha ?? ""));
+  const inicio28 = elegido ? format(new Date(parseISO(elegido.fecha).getTime() - 27 * 86400000), "yyyy-MM-dd") : "";
+  const numero28 = hastaFecha.filter((m) => m.fecha >= inicio28).length;
+  const valor = (minutos: number, numero: number) => porcentual ? porcentajeMinutos(minutos, numero) : minutos;
+  const texto = (minutos: number, numero: number) => `${valor(minutos, numero)}${porcentual ? " %" : ""}`;
+  const datosCarga = carga.map((c) => ({ ...c, minutos_total: valor(c.minutos_total, hastaFecha.length), minutos_28d: valor(c.minutos_28d, numero28) }));
 
   useEffect(() => {
     let cancelado = false;
@@ -106,8 +115,8 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
   }, [clubId, elegido?.id, elegido?.fecha, intento]);
 
   const reciente = useMemo(
-    () => carga.filter((c) => c.minutos_28d > 0).sort((a, b) => b.minutos_28d - a.minutos_28d),
-    [carga],
+    () => datosCarga.filter((c) => c.minutos_28d > 0).sort((a, b) => b.minutos_28d - a.minutos_28d),
+    [carga, porcentual, numero28],
   );
 
   useEffect(() => {
@@ -118,11 +127,11 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
     let cancelado = false;
     setPartidos([]);
     (async () => {
-      const filas: { fecha: string; rival: string; minutos: number }[] = [];
+      const filas: { matchId: string; fecha: string; rival: string; minutos: number }[] = [];
       for (let offset = 0; ; ) {
         const { data, error } = await supabase
         .from("acta_players")
-        .select("id,minutos_jugados, matches!inner(fecha, rival)")
+        .select("id,match_id,minutos_jugados, matches!inner(fecha, rival)")
         .eq("club_id", clubId)
         .eq("nombre_normalizado", jugador)
         .lte("matches.fecha", elegido?.fecha ?? "0001-01-01")
@@ -134,15 +143,16 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
         return;
       }
         if (!data?.length) break;
-        filas.push(...data.map((r) => ({ fecha: r.matches?.fecha ?? "", rival: r.matches?.rival ?? "", minutos: r.minutos_jugados })));
+        filas.push(...data.map((r) => ({ matchId: r.match_id, fecha: r.matches?.fecha ?? "", rival: r.matches?.rival ?? "", minutos: r.minutos_jugados })));
         offset += data.length;
       }
-      setPartidos(historialHastaFecha(filas, elegido?.fecha ?? "").map((f) => ({ etiqueta: `${fechaCorta(f.fecha)} ${f.rival}`.trim(), minutos: f.minutos, acumulados: f.acumulados })));
+      const equipo = matches.map((m) => ({ fecha: m.fecha, rival: m.rival, minutos: filas.filter((f) => f.matchId === m.id).reduce((s, f) => s + f.minutos, 0) }));
+      setPartidos(historialHastaFecha(equipo, elegido?.fecha ?? "").map((f, i) => ({ etiqueta: `${fechaCorta(f.fecha)} ${f.rival}`.trim(), minutos: porcentual ? porcentajeMinutos(f.minutos, 1) : f.minutos, acumulados: porcentual ? porcentajeMinutos(f.acumulados, i + 1) : f.acumulados })));
     })();
     return () => {
       cancelado = true;
     };
-  }, [jugador, clubId, elegido?.fecha]);
+  }, [jugador, clubId, elegido?.fecha, porcentual, matches]);
 
   if (matches.length === 0) {
     return (
@@ -154,6 +164,13 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Formato de cargas">
+          <Button variant={!porcentual ? "default" : "outline"} aria-pressed={!porcentual} onClick={() => setPorcentual(false)}>Totales (minutos)</Button>
+          <Button variant={porcentual ? "default" : "outline"} aria-pressed={porcentual} onClick={() => setPorcentual(true)}>Porcentajes (%)</Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">{porcentual ? `100 % = 80 minutos por partido del equipo con acta. Acumulado: ${hastaFecha.length} partidos (${hastaFecha.length * 80} min); últimos 28 días: ${numero28} partidos (${numero28 * 80} min). Se cuentan también los partidos sin convocatoria.` : "Los gráficos y las columnas de carga muestran minutos jugados."}</p>
+      </div>
       <section className="rounded-xl border border-border bg-card p-4">
         <h2 className="font-semibold">Calendario de partidos</h2>
         <p className="text-xs text-muted-foreground">Selecciona una fecha con acta. Los acumulados incluyen esa fecha, nunca los partidos posteriores.</p>
@@ -185,27 +202,27 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
       {loading ? <p role="status">Calculando cargas del partido…</p> : errorCarga ? <div role="alert"><p>No se han podido cargar las cargas.</p><Button variant="outline" onClick={() => setIntento((i) => i + 1)}>Reintentar</Button></div> : <>
       <section className="rounded-xl border border-border bg-card p-4">
         <h2 className="font-semibold">Carga del partido seleccionado</h2>
-        <p className="mb-3 text-xs text-muted-foreground">Minutos jugados contra {elegido?.rival}, solo en este partido.</p>
-        <BarrasJugadores data={carga.filter((c) => c.convocatorias > 0 && c.minutos_partido > 0).map((c) => ({ ...c, minutos_total: c.minutos_partido })).sort((a, b) => b.minutos_total - a.minutos_total)} dataKey="minutos_total" config={totalConfig} />
+        <p className="mb-3 text-xs text-muted-foreground">{porcentual ? "Porcentaje sobre 80 minutos" : "Minutos jugados"} contra {elegido?.rival}, solo en este partido.</p>
+        <BarrasJugadores porcentual={porcentual} data={carga.filter((c) => c.convocatorias > 0 && c.minutos_partido > 0).map((c) => ({ ...c, minutos_total: valor(c.minutos_partido, 1) })).sort((a, b) => b.minutos_total - a.minutos_total)} dataKey="minutos_total" config={totalConfig} />
       </section>
       <section className="rounded-xl border border-border bg-card p-4">
         <h2 className="font-semibold">Carga acumulada hasta la fecha seleccionada</h2>
-        <p className="mb-3 text-xs text-muted-foreground">Total de minutos en las actas hasta {elegido?.fecha}, inclusive.</p>
-        <BarrasJugadores data={carga} dataKey="minutos_total" config={totalConfig} />
+        <p className="mb-3 text-xs text-muted-foreground">{porcentual ? "Porcentaje de los minutos posibles del equipo" : "Total de minutos en las actas"} hasta {elegido?.fecha}, inclusive.</p>
+        <BarrasJugadores porcentual={porcentual} data={datosCarga} dataKey="minutos_total" config={totalConfig} />
       </section>
 
       <section className="rounded-xl border border-border bg-card p-4">
         <h2 className="font-semibold">Carga reciente</h2>
-        <p className="mb-3 text-xs text-muted-foreground">Minutos en los 28 días que terminan en {elegido?.fecha}, inclusive.</p>
+        <p className="mb-3 text-xs text-muted-foreground">{porcentual ? "Porcentaje de los minutos posibles del equipo" : "Minutos"} en los 28 días que terminan en {elegido?.fecha}, inclusive.</p>
         {reciente.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No hay partidos en los últimos 28 días.</p>
         ) : (
-          <BarrasJugadores data={reciente} dataKey="minutos_28d" config={recienteConfig} />
+          <BarrasJugadores porcentual={porcentual} data={reciente} dataKey="minutos_28d" config={recienteConfig} />
         )}
       </section>
 
       <section className="rounded-xl border border-border bg-card p-4">
-        <h2 className="font-semibold">Minutos partido a partido</h2>
+        <h2 className="font-semibold">{porcentual ? "Porcentajes partido a partido" : "Minutos partido a partido"}</h2>
         <div className="my-3 max-w-sm">
           <Select value={jugador} onValueChange={setJugador}>
             <SelectTrigger aria-label="Jugador">
@@ -227,8 +244,8 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
             <BarChart data={partidos} margin={{ left: -16, right: 8 }}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="etiqueta" tickLine={false} tick={{ fontSize: 10 }} />
-              <YAxis allowDecimals={false} />
-              <ChartTooltip content={<ChartTooltipContent />} />
+              <YAxis allowDecimals={false} domain={porcentual ? [0, 100] : [0, "auto"]} tickFormatter={(v: number) => porcentual ? `${v}%` : `${v}`} />
+              <ChartTooltip content={<ChartTooltipContent formatter={(value) => `${value}${porcentual ? " %" : " min"}`} />} />
               <Bar dataKey="minutos" fill="var(--color-minutos)" radius={4} />
               <Bar dataKey="acumulados" fill="var(--color-acumulados)" radius={4} />
             </BarChart>
@@ -245,9 +262,9 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
                 <th className="py-2 pr-2 font-medium">Jugador</th>
                 <th className="px-2 py-2 text-right font-medium">Partidos</th>
                 <th className="px-2 py-2 text-right font-medium">Titular</th>
-                <th className="px-2 py-2 text-right font-medium">Minutos</th>
+                <th className="px-2 py-2 text-right font-medium">{porcentual ? "Acumulado (%)" : "Minutos"}</th>
                 <th className="px-2 py-2 text-right font-medium">Este partido</th>
-                <th className="px-2 py-2 text-right font-medium">Media</th>
+                <th className="px-2 py-2 text-right font-medium">Media (min)</th>
                 <th className="px-2 py-2 text-right font-medium">28 días</th>
                 <th className="px-2 py-2 text-right font-medium">Puntos</th>
                 <th className="py-2 pl-2 text-right font-medium">Salió lesionado</th>
@@ -259,12 +276,12 @@ export function ActaCharts({ clubId, matches }: { clubId: string; matches: { id:
                   <td className="py-2 pr-2">{c.nombre}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{c.partidos}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{c.titularidades}</td>
-                  <td className="px-2 py-2 text-right font-medium tabular-nums">{c.minutos_total}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{c.minutos_partido}</td>
+                  <td className="px-2 py-2 text-right font-medium tabular-nums">{texto(c.minutos_total, hastaFecha.length)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{texto(c.minutos_partido, 1)}</td>
                   <td className="px-2 py-2 text-right tabular-nums">
                     {c.partidos > 0 ? Math.round(c.minutos_total / c.partidos) : 0}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{c.minutos_28d}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{texto(c.minutos_28d, numero28)}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{c.puntos}</td>
                   <td className="py-2 pl-2 text-right tabular-nums">{c.salidas_lesion}</td>
                 </tr>

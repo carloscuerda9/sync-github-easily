@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { historialHastaFecha } from "../src/lib/acta-calendar";
+import { historialHastaFecha, porcentajeMinutos } from "../src/lib/acta-calendar";
+
+describe("porcentaje sobre todos los partidos del equipo", () => {
+  it("40 de 80 minutos son el 50 %", () => {
+    expect(porcentajeMinutos(40, 1)).toBe(50);
+  });
+  it("cuenta los partidos sin convocatoria en el acumulado", () => {
+    expect(porcentajeMinutos(80, 2)).toBe(50);
+    expect(porcentajeMinutos(49, 2)).toBe(30.6);
+  });
+  it("sin partidos o sin minutos devuelve cero", () => {
+    expect(porcentajeMinutos(0, 2)).toBe(0);
+    expect(porcentajeMinutos(0, 0)).toBe(0);
+  });
+});
 
 describe("cargas hasta la fecha del acta", () => {
   it("incluye el partido elegido y excluye los posteriores", () => {
