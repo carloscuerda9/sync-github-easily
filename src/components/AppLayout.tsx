@@ -19,9 +19,12 @@ interface AppLayoutProps {
   role: AppRole;
   items: NavItem[];
   children: ReactNode;
+  /** Máximo de apartados en la barra inferior del móvil. */
+  mobileMax?: number;
 }
 
-export function AppLayout({ role, items, children }: AppLayoutProps) {
+export function AppLayout({ role, items, children, mobileMax = 5 }: AppLayoutProps) {
+  const mobileItems = items.slice(0, mobileMax);
   const { profile, club, signOut } = useAuth();
   const { counters } = useNotifications();
   const navigate = useNavigate();
@@ -148,8 +151,10 @@ export function AppLayout({ role, items, children }: AppLayoutProps) {
         </main>
 
         {/* Mobile bottom nav */}
-        <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-          {items.slice(0, 5).map((item) => {
+        <nav className="fixed bottom-0 left-0 right-0 z-30 grid border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+          style={{ gridTemplateColumns: `repeat(${Math.max(mobileItems.length, mobileMax === 5 ? 5 : 1)}, minmax(0, 1fr))` }}
+        >
+          {mobileItems.map((item) => {
             const count = badgeFor(item.to);
             return (
               <Link

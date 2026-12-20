@@ -22,6 +22,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminActasRouteImport } from './routes/admin.actas'
 import { Route as AdminCitasRouteImport } from './routes/admin.citas'
 import { Route as AdminFacturasRouteImport } from './routes/admin.facturas'
 import { Route as AdminHistoricoRouteImport } from './routes/admin.historico'
@@ -118,6 +119,11 @@ const Char91DotwellKnownChar93OauthProtectedResourceRoute =
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminActasRoute = AdminActasRouteImport.update({
+  id: '/actas',
+  path: '/actas',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCitasRoute = AdminCitasRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/admin/actas': typeof AdminActasRoute
   '/admin/citas': typeof AdminCitasRoute
   '/admin/facturas': typeof AdminFacturasRoute
   '/admin/historico': typeof AdminHistoricoRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/admin/actas': typeof AdminActasRoute
   '/admin/citas': typeof AdminCitasRoute
   '/admin/facturas': typeof AdminFacturasRoute
   '/admin/historico': typeof AdminHistoricoRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/admin/actas': typeof AdminActasRoute
   '/admin/citas': typeof AdminCitasRoute
   '/admin/facturas': typeof AdminFacturasRoute
   '/admin/historico': typeof AdminHistoricoRoute
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/admin/actas'
     | '/admin/citas'
     | '/admin/facturas'
     | '/admin/historico'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/admin/actas'
     | '/admin/citas'
     | '/admin/facturas'
     | '/admin/historico'
@@ -505,6 +516,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/admin/actas'
     | '/admin/citas'
     | '/admin/facturas'
     | '/admin/historico'
@@ -646,6 +658,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/actas': {
+      id: '/admin/actas'
+      path: '/actas'
+      fullPath: '/admin/actas'
+      preLoaderRoute: typeof AdminActasRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/citas': {
@@ -862,6 +881,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminActasRoute: typeof AdminActasRoute
   AdminCitasRoute: typeof AdminCitasRoute
   AdminFacturasRoute: typeof AdminFacturasRoute
   AdminHistoricoRoute: typeof AdminHistoricoRoute
@@ -871,6 +891,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminActasRoute: AdminActasRoute,
   AdminCitasRoute: AdminCitasRoute,
   AdminFacturasRoute: AdminFacturasRoute,
   AdminHistoricoRoute: AdminHistoricoRoute,

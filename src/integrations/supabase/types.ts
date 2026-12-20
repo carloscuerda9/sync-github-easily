@@ -14,6 +14,102 @@ export type Database = {
   }
   public: {
     Tables: {
+      acta_players: {
+        Row: {
+          categoria: string | null
+          club_id: string
+          created_at: string
+          dorsal: number
+          ensayos: number
+          entro_min: number | null
+          id: string
+          match_id: string
+          minutos_amarilla: number
+          minutos_jugados: number
+          motivo_salida: string | null
+          nombre_normalizado: string
+          nombre_raw: string
+          player_id: string | null
+          puntos: number
+          roja: boolean
+          salio_min: number | null
+          titular: boolean
+          tramos: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          categoria?: string | null
+          club_id: string
+          created_at?: string
+          dorsal: number
+          ensayos?: number
+          entro_min?: number | null
+          id?: string
+          match_id: string
+          minutos_amarilla?: number
+          minutos_jugados?: number
+          motivo_salida?: string | null
+          nombre_normalizado: string
+          nombre_raw: string
+          player_id?: string | null
+          puntos?: number
+          roja?: boolean
+          salio_min?: number | null
+          titular?: boolean
+          tramos?: NonNullable<Json>
+        }
+        Update: {
+          categoria?: string | null
+          club_id?: string
+          created_at?: string
+          dorsal?: number
+          ensayos?: number
+          entro_min?: number | null
+          id?: string
+          match_id?: string
+          minutos_amarilla?: number
+          minutos_jugados?: number
+          motivo_salida?: string | null
+          nombre_normalizado?: string
+          nombre_raw?: string
+          player_id?: string | null
+          puntos?: number
+          roja?: boolean
+          salio_min?: number | null
+          titular?: boolean
+          tramos?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acta_players_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acta_players_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acta_players_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acta_players_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "v_dash_squad_status"
+            referencedColumns: ["player_id"]
+          },
+        ]
+      }
       app_config: {
         Row: {
           key: string
@@ -1479,6 +1575,33 @@ export type Database = {
       }
     }
     Views: {
+      acta_player_load: {
+        Row: {
+          club_id: string | null
+          convocatorias: number | null
+          ensayos: number | null
+          minutos_28d: number | null
+          minutos_total: number | null
+          nombre: string | null
+          nombre_normalizado: string | null
+          partidos: number | null
+          partidos_28d: number | null
+          puntos: number | null
+          salidas_lesion: number | null
+          titularidades: number | null
+          ultimo_partido: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "acta_players_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_dash_injuries: {
         Row: {
           actual_return_date: string | null
