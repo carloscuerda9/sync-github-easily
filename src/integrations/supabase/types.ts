@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -45,6 +46,7 @@ export type Database = {
           type: Database["public"]["Enums"]["appointment_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_minutes?: number
@@ -108,6 +110,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -135,6 +138,7 @@ export type Database = {
           title: string
           uploader_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -195,6 +199,7 @@ export type Database = {
           id: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           completed?: boolean
@@ -245,6 +250,7 @@ export type Database = {
           physio_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -300,6 +306,7 @@ export type Database = {
           severity: string | null
           treatment: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_return_date?: string | null
           body_part: string
@@ -404,6 +411,7 @@ export type Database = {
           updated_at: string
           was_attended: boolean
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           attended_by?: string | null
@@ -461,6 +469,7 @@ export type Database = {
           player_id: string
           status: Database["public"]["Enums"]["invoice_status"]
         }
+        ComputedFields: never
         Insert: {
           amount: number
           appointment_id?: string | null
@@ -549,6 +558,7 @@ export type Database = {
           tramos: Json | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           club_id?: string | null
           competition?: string | null
@@ -653,6 +663,7 @@ export type Database = {
           rival: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acta_ref?: string | null
           club_id: string
@@ -711,7 +722,7 @@ export type Database = {
       }
       messages: {
         Row: {
-          attachments: Json
+          attachments: NonNullable<Json>
           content: string
           created_at: string
           id: string
@@ -719,8 +730,9 @@ export type Database = {
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           content: string
           created_at?: string
           id?: string
@@ -729,7 +741,7 @@ export type Database = {
           sender_id: string
         }
         Update: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           content?: string
           created_at?: string
           id?: string
@@ -783,6 +795,7 @@ export type Database = {
           physio_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_id: string
           amount: number
@@ -854,8 +867,9 @@ export type Database = {
           player_id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
-          alias_normalized?: string | null
+          alias_normalized?: never
           alias_raw: string
           club_id: string
           confidence?: number | null
@@ -866,7 +880,7 @@ export type Database = {
           source?: string
         }
         Update: {
-          alias_normalized?: string | null
+          alias_normalized?: never
           alias_raw?: string
           club_id?: string
           confidence?: number | null
@@ -922,6 +936,7 @@ export type Database = {
           id: string
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           created_at?: string
@@ -984,6 +999,7 @@ export type Database = {
           physio_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           club_id: string
           created_at?: string
@@ -1040,6 +1056,7 @@ export type Database = {
           type: Database["public"]["Enums"]["leave_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1108,6 +1125,7 @@ export type Database = {
           set_at: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           club_id?: string | null
           color: string
@@ -1175,6 +1193,7 @@ export type Database = {
           player_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color: string
           created_at?: string
@@ -1230,11 +1249,12 @@ export type Database = {
           full_name: string | null
           id: string
           phone: string | null
-          profile_data: Json
+          profile_data: NonNullable<Json>
           role: Database["public"]["Enums"]["app_role"]
           status: Database["public"]["Enums"]["account_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           club_id?: string | null
           created_at?: string
@@ -1242,7 +1262,7 @@ export type Database = {
           full_name?: string | null
           id: string
           phone?: string | null
-          profile_data?: Json
+          profile_data?: NonNullable<Json>
           role?: Database["public"]["Enums"]["app_role"]
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
@@ -1254,7 +1274,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           phone?: string | null
-          profile_data?: Json
+          profile_data?: NonNullable<Json>
           role?: Database["public"]["Enums"]["app_role"]
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
@@ -1280,6 +1300,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1315,6 +1336,7 @@ export type Database = {
           required: boolean
           role: Database["public"]["Enums"]["app_role"]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1350,6 +1372,7 @@ export type Database = {
           physio_notes: string | null
           player_feedback: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id: string
           created_at?: string
@@ -1387,6 +1410,7 @@ export type Database = {
           week_start: string
           zones: string[]
         }
+        ComputedFields: never
         Insert: {
           club_id?: string | null
           created_at?: string
@@ -1438,6 +1462,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1473,6 +1498,7 @@ export type Database = {
           severity: string | null
           veces_misma_zona: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "injuries_club_id_fkey"
@@ -1508,6 +1534,7 @@ export type Database = {
           player_id: string | null
           previous_color: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "player_tag_history_club_id_fkey"
@@ -1544,6 +1571,7 @@ export type Database = {
           min_7d: number | null
           player_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "profiles_club_id_fkey"
@@ -1567,6 +1595,7 @@ export type Database = {
           pct_tiempo_riesgo: number | null
           player_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "player_tag_history_club_id_fkey"
@@ -1609,6 +1638,7 @@ export type Database = {
           player_id: string | null
           ratio_agudo_cronico: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "match_minutes_club_id_fkey"
@@ -1647,6 +1677,7 @@ export type Database = {
           valid_from: string | null
           valid_to: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "player_tag_history_club_id_fkey"
@@ -1717,8 +1748,8 @@ export type Database = {
       is_approved: { Args: { _user_id: string }; Returns: boolean }
       is_owner: { Args: { _user_id: string }; Returns: boolean }
       normalize_name: { Args: { _txt: string }; Returns: string }
-      owner_email: { Args: never; Returns: string }
-      owner_id: { Args: never; Returns: string }
+      owner_email: { Args: Record<PropertyKey, never>; Returns: string }
+      owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       physio_treats_player: {
         Args: { _physio_id: string; _player_id: string }
         Returns: boolean

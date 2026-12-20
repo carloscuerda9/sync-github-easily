@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { User, Stethoscope, ArrowLeft, CheckCircle2, ClipboardList, ShieldCheck, Clock, Loader2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { lookupClubByCode } from "@/lib/clubs.functions";
+import { signupErrorMessage } from "@/lib/signup-errors";
 
 export const Route = createFileRoute("/registro")({
   component: RegisterPage,
@@ -40,6 +41,7 @@ function RegisterPage() {
   const [comingSoon, setComingSoon] = useState<"coach" | "admin" | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   // base fields
   const [fullName, setFullName] = useState("");
@@ -163,7 +165,7 @@ function RegisterPage() {
 
 
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data: signUpData, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -173,23 +175,13 @@ function RegisterPage() {
     });
     setLoading(false);
     if (error) {
-      const msg = error.message;
-      const lower = msg.toLowerCase();
-      if (lower.includes("already")) toast.error("Este email ya está registrado. Prueba a iniciar sesión.");
-      else if (lower.includes("password")) toast.error("La contraseña debe tener al menos 6 caracteres.");
-      else if (lower.includes("invalid") && lower.includes("email")) toast.error("El email no es válido. Revisa que esté bien escrito.");
-      else if (msg.includes("Código")) toast.error(msg);
-      else if (lower.includes("database error saving new user")) {
-        toast.error(
-          role === "physio" && clubMode === "create"
-            ? "No hemos podido crear tu club. Revisa el nombre del club e inténtalo de nuevo."
-            : `No hemos podido completar el registro con el código ${sanitizeCode(clubCode)}. Comprueba que sea correcto y que no tenga espacios.`
-        );
-      }
-      else if (lower.includes("club")) toast.error("Error con el código de club. Comprueba que es correcto.");
-      else toast.error(msg);
+      toast.error(signupErrorMessage(error.message, {
+        creatingClub: role === "physio" && clubMode === "create",
+        clubCode: sanitizeCode(clubCode),
+      }));
       return;
     }
+    setSignedIn(Boolean(signUpData.session) && role !== "physio");
 
     // If physio created a club, attempt to fetch the generated code (best-effort)
     if (role === "physio" && clubMode === "create") {
@@ -240,11 +232,13 @@ function RegisterPage() {
             </>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
-              Ya puedes empezar a usar We Fix You. Inicia sesión para acceder a tu panel.
+              {signedIn
+                ? "Ya puedes empezar a usar We Fix You."
+                : "Ya puedes empezar a usar We Fix You. Inicia sesión para acceder a tu panel."}
             </p>
           )}
           <Button asChild className="mt-6 w-full">
-            <Link to="/login">Ir a iniciar sesión</Link>
+            {signedIn ? <Link to="/">Entrar a mi panel</Link> : <Link to="/login">Ir a iniciar sesión</Link>}
           </Button>
         </div>
       </div>
@@ -372,6 +366,7 @@ function RegisterPage() {
               <div className="space-y-2">
                 <Label htmlFor="password">Contraseña *</Label>
                 <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Mínimo 6 caracteres. Evita contraseñas muy comunes.</p>
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="phone">Teléfono</Label>
@@ -514,7 +509,6 @@ function RegisterPage() {
                         id="clubCodeJoin"
                         required
                         placeholder="ABC123"
-                        maxLength={6}
                         className="font-mono uppercase tracking-widest"
                         value={clubCode}
                         onChange={(e) => setClubCode(sanitizeCode(e.target.value))}
@@ -530,7 +524,6 @@ function RegisterPage() {
                     id="clubCode"
                     required
                     placeholder="ABC123"
-                    maxLength={6}
                     className="font-mono uppercase tracking-widest"
                     value={clubCode}
                     onChange={(e) => setClubCode(sanitizeCode(e.target.value))}

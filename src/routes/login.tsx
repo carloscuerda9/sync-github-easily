@@ -34,7 +34,11 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      toast.error("Credenciales incorrectas o cuenta no encontrada");
+      toast.error(
+        error.status === 400
+          ? "Email o contraseña incorrectos. Si no recuerdas la contraseña, pulsa «¿Olvidaste tu contraseña?»."
+          : "No hemos podido conectar. Revisa tu conexión e inténtalo de nuevo.",
+      );
       return;
     }
     toast.success("¡Bienvenido!");

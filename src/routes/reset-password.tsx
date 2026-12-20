@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { validateRecoveryPassword } from "@/lib/password-recovery";
+import { recoveryErrorMessage, validateRecoveryPassword } from "@/lib/password-recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,7 +60,7 @@ function ResetPasswordPage() {
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
-        setError("No se pudo cambiar la contraseña. Comprueba que sea distinta de la anterior o solicita un nuevo enlace.");
+        setError(recoveryErrorMessage(updateError.message));
         return;
       }
       setPassword("");
@@ -94,7 +94,7 @@ function ResetPasswordPage() {
             <div className="space-y-2">
               <Label htmlFor="new-password">Nueva contraseña</Label>
               <Input id="new-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} disabled={loading} />
-              <p className="text-sm text-muted-foreground">Mínimo 6 caracteres.</p>
+              <p className="text-sm text-muted-foreground">Mínimo 6 caracteres. Evita contraseñas muy comunes.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Repetir contraseña</Label>
