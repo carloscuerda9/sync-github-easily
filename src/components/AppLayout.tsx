@@ -56,11 +56,11 @@ export function AppLayout({ role, items, children, mobileMax = 5 }: AppLayoutPro
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
 
   return (
-    <div className="flex min-h-screen w-full bg-muted/20 md:h-screen md:overflow-hidden">
+    <div className="flex min-h-screen w-full bg-muted/20 md:h-dvh md:overflow-hidden">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-sidebar md:flex md:flex-col">
-        <div className="border-b border-border p-4"><Logo /></div>
-        <nav className="flex-1 space-y-1 p-3">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-sidebar md:flex md:h-dvh md:flex-col">
+        <div className="shrink-0 border-b border-border p-4"><Logo /></div>
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
           {items.map((item) => {
             const count = badgeFor(item.to);
             return (
@@ -86,7 +86,7 @@ export function AppLayout({ role, items, children, mobileMax = 5 }: AppLayoutPro
           })}
         </nav>
         {club && (
-          <div className="border-t border-border bg-muted/40 p-3">
+          <div className="shrink-0 border-t border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               <Building2 className="h-3 w-3" /> Club
             </div>
@@ -104,9 +104,9 @@ export function AppLayout({ role, items, children, mobileMax = 5 }: AppLayoutPro
             )}
           </div>
         )}
-        <div className="border-t border-border p-4">
-          <div className="mb-2 truncate text-sm font-medium">{profile?.full_name ?? profile?.email}</div>
-          <div className="mb-3 truncate text-xs text-muted-foreground">{profile?.email}</div>
+        <div className="shrink-0 border-t border-border p-3">
+          <div className="truncate text-sm font-medium">{profile?.full_name ?? profile?.email}</div>
+          <div className="mb-2 truncate text-xs text-muted-foreground">{profile?.email}</div>
           <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" /> Cerrar sesión
           </Button>
