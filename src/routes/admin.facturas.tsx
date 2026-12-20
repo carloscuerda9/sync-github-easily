@@ -53,7 +53,7 @@ function isPdf(name: string) {
 }
 
 function AdminInvoices() {
-  const { user } = useAuth();
+  const { user, isOwner } = useAuth();
   const [rows, setRows] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -62,11 +62,12 @@ function AdminInvoices() {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data, error } = await supabase
+    let query = supabase
       .from("physio_invoices")
       .select("*, physio:physio_id(full_name, email, club_id, clubs:club_id(name))")
-      .eq("admin_id", user.id)
       .order("invoice_date", { ascending: false });
+    if (!isOwner) query = query.eq("admin_id", user.id);
+    const { data, error } = await query;
     if (error) {
       toast.error(error.message);
       setLoading(false);
@@ -80,7 +81,7 @@ function AdminInvoices() {
     }));
     setRows(mapped);
     setLoading(false);
-  }, [user]);
+  }, [user, isOwner]);
 
   useEffect(() => {
     load();

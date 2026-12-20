@@ -28,6 +28,7 @@ interface AuthContextValue {
   profile: Profile | null;
   club: Club | null;
   loading: boolean;
+  isOwner: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [club, setClub] = useState<Club | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isOwner, setIsOwner] = useState(false);
 
   const loadClub = async (clubId: string | null) => {
     if (!clubId) { setClub(null); return; }
@@ -60,9 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Profile load error", error);
       setProfile(null);
       setClub(null);
+      setIsOwner(false);
       return;
     }
     const p = data as Profile | null;
+    const { data: owner, error: ownerError } = await supabase.rpc("is_owner", { _user_id: userId });
+    setIsOwner(!ownerError && owner === true);
     setProfile(p);
     await loadClub(p?.club_id ?? null);
   };
@@ -76,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
         setClub(null);
+        setIsOwner(false);
       }
     });
 
@@ -96,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setProfile(null);
     setClub(null);
+    setIsOwner(false);
   };
 
   const refreshProfile = async () => {
@@ -103,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, club, loading, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ session, user, profile, club, loading, isOwner, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

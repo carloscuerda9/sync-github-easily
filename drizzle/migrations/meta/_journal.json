@@ -22,6 +22,20 @@
       "when": 1797799250401,
       "tag": "0002_acta_load_at_match_date",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797800038235,
+      "tag": "0003_shared_platform_owner_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797800159379,
+      "tag": "0004_protect_shared_owner_profiles",
+      "breakpoints": true
     }
   ]
 }

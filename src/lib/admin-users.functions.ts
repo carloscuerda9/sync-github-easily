@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-const OWNER_EMAIL = "carloscuerdarenedo@gmail.com";
+import { canDeleteAccount } from "@/lib/admin-permissions";
 
 export const deleteUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -26,14 +25,14 @@ export const deleteUser = createServerFn({ method: "POST" })
       throw new Error("No puedes eliminar tu propia cuenta");
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
     // The owner account can never be deleted by anyone else
-    const { data: target } = await supabaseAdmin.auth.admin.getUserById(data.userId);
-    if ((target?.user?.email ?? "").toLowerCase() === OWNER_EMAIL) {
+    const { data: targetOwner, error: ownerError } = await supabase.rpc("is_owner", { _user_id: data.userId });
+    if (ownerError) throw new Error("No se han podido verificar los permisos de la cuenta");
+    if (!canDeleteAccount(userId, data.userId, targetOwner === true)) {
       throw new Error("No autorizado");
     }
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
 

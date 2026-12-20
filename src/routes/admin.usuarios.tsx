@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { CheckCircle2, XCircle, Trash2 } from "lucide-react";
-import { isOwnerEmail, useIsOwner } from "@/lib/owner";
+import { useIsOwner } from "@/lib/owner";
 
 export const Route = createFileRoute("/admin/usuarios")({
   component: UsersAdmin,
@@ -38,6 +38,7 @@ function UsersAdmin() {
   const [loading, setLoading] = useState(true);
   const [toDelete, setToDelete] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [owners, setOwners] = useState<string[]>([]);
   const removeUser = useServerFn(deleteUser);
   const isOwner = useIsOwner();
 
@@ -49,7 +50,14 @@ function UsersAdmin() {
       .order("created_at", { ascending: false });
     setLoading(false);
     if (error) { toast.error("Error cargando usuarios"); return; }
-    setRows((data ?? []) as Row[]);
+    const lista = (data ?? []) as Row[];
+    const protegidos: string[] = [];
+    for (const r of lista.filter((r) => r.role === "superadmin")) {
+      const { data: owner, error: ownerError } = await supabase.rpc("is_owner", { _user_id: r.id });
+      if (ownerError || owner) protegidos.push(r.id);
+    }
+    setOwners(protegidos);
+    setRows(lista);
   };
 
   useEffect(() => { load(); }, []);
@@ -127,7 +135,7 @@ function UsersAdmin() {
                         <XCircle className="mr-1 h-3.5 w-3.5" /> Rechazar
                       </Button>
                     )}
-                    {(isOwner ? !isOwnerEmail(r.email) : r.role !== "superadmin") && (
+                    {(isOwner ? !owners.includes(r.id) : r.role !== "superadmin") && (
                       <Button size="sm" variant="destructive" onClick={() => setToDelete(r)}>
                         <Trash2 className="mr-1 h-3.5 w-3.5" /> Eliminar
                       </Button>

@@ -98,7 +98,7 @@ function lineasDe(acta: ActaExtraida, equipo: number): LineaActa[] {
 
 function AdminActas() {
   const isOwner = useIsOwner();
-  const { profile } = useAuth();
+  const { profile, loading: authLoading } = useAuth();
   const leer = useServerFn(leerActa);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -157,6 +157,7 @@ function AdminActas() {
     void cargar();
   }, [cargar]);
 
+  if (authLoading) return <ListSkeleton rows={4} />;
   if (!isOwner) return <Navigate to="/admin/facturas" />;
 
   const onFile = async (file: File | undefined) => {

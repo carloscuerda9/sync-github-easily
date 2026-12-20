@@ -1,0 +1,3 @@
+CREATE FUNCTION public.protect_platform_owner_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN IF EXISTS (SELECT 1 FROM public.platform_owners WHERE user_id = OLD.id) THEN RAISE EXCEPTION 'No se puede eliminar una cuenta propietaria'; END IF; RETURN OLD; END; $$;
+REVOKE ALL ON FUNCTION public.protect_platform_owner_profile() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER protect_platform_owner_profile BEFORE DELETE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.protect_platform_owner_profile();
