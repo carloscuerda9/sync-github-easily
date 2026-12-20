@@ -51,10 +51,7 @@ function RegisterPage() {
   const [profileData, setProfileData] = useState<Record<string, string | string[]>>({});
 
   // Club fields
-  const [clubMode, setClubMode] = useState<"create" | "join">("create");
-  const [clubName, setClubName] = useState("");
   const [clubCode, setClubCode] = useState("");
-  const [createdClubCode, setCreatedClubCode] = useState<string | null>(null);
   const [clubCheck, setClubCheck] = useState<
     | { state: "idle" }
     | { state: "checking" }
@@ -63,7 +60,7 @@ function RegisterPage() {
     | { state: "valid"; name: string }
   >({ state: "idle" });
 
-  const needsClubCode = role === "player" || role === "coach" || (role === "physio" && clubMode === "join");
+  const needsClubCode = role !== null;
 
   // Live validation of the club code
   useEffect(() => {
@@ -143,25 +140,20 @@ function RegisterPage() {
       profile_data: profileData,
     };
 
-    if (role === "physio" && clubMode === "create") {
-      if (!clubName.trim()) { toast.error("Introduce el nombre del club"); return; }
-      meta.club_name = clubName.trim();
-    } else {
-      const code = sanitizeCode(clubCode);
-      if (!code) { toast.error("Introduce el código del club que te dio tu fisioterapeuta"); return; }
-      if (code.length !== 6) { toast.error(`El código debe tener 6 caracteres, sin espacios ni guiones (has escrito ${code.length}).`); return; }
-      if (clubCheck.state === "checking") { toast.info("Comprobando el código del club…"); return; }
-      if (clubCheck.state === "invalid" || clubCheck.state === "format") { toast.error(clubCheck.message); return; }
-      if (clubCheck.state !== "valid") {
-        try {
-          const res = await lookupClubByCode({ data: { code } });
-          if (!res.name) { toast.error(`No existe ningún club con el código ${code}. Pídeselo a tu fisioterapeuta.`); return; }
-        } catch {
-          toast.error("No hemos podido comprobar el código del club. Inténtalo de nuevo."); return;
-        }
+    const code = sanitizeCode(clubCode);
+    if (!code) { toast.error("Introduce el código de tu club"); return; }
+    if (code.length !== 6) { toast.error(`El código debe tener 6 caracteres, sin espacios ni guiones (has escrito ${code.length}).`); return; }
+    if (clubCheck.state === "checking") { toast.info("Comprobando el código del club…"); return; }
+    if (clubCheck.state === "invalid" || clubCheck.state === "format") { toast.error(clubCheck.message); return; }
+    if (clubCheck.state !== "valid") {
+      try {
+        const res = await lookupClubByCode({ data: { code } });
+        if (!res.name) { toast.error(`No existe ningún club con el código ${code}. Pídeselo a tu fisioterapeuta.`); return; }
+      } catch {
+        toast.error("No hemos podido comprobar el código del club. Inténtalo de nuevo."); return;
       }
-      meta.club_code = code;
     }
+    meta.club_code = code;
 
 
     setLoading(true);
@@ -176,27 +168,11 @@ function RegisterPage() {
     setLoading(false);
     if (error) {
       toast.error(signupErrorMessage(error.message, {
-        creatingClub: role === "physio" && clubMode === "create",
         clubCode: sanitizeCode(clubCode),
       }));
       return;
     }
     setSignedIn(Boolean(signUpData.session) && role !== "physio");
-
-    // If physio created a club, attempt to fetch the generated code (best-effort)
-    if (role === "physio" && clubMode === "create") {
-      try {
-        const { data: authData } = await supabase.auth.signInWithPassword({ email, password });
-        if (authData?.user) {
-          const { data: prof } = await supabase.from("profiles").select("club_id").eq("id", authData.user.id).maybeSingle();
-          if (prof?.club_id) {
-            const { data: code } = await supabase.rpc("get_club_code", { _club_id: prof.club_id });
-            if (code) setCreatedClubCode(code as string);
-          }
-          await supabase.auth.signOut();
-        }
-      } catch { /* code will be visible on dashboard once approved */ }
-    }
 
     setStep(3);
   };
@@ -220,15 +196,6 @@ function RegisterPage() {
                 Tu cuenta de fisioterapeuta está <strong>en revisión</strong>. Te avisaremos cuando
                 el equipo de We Fix You apruebe tu acceso.
               </p>
-              {createdClubCode && (
-                <div className="mt-5 rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Código de tu club</div>
-                  <div className="mt-1 font-mono text-2xl font-bold tracking-widest text-primary">{createdClubCode}</div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Compártelo con tus jugadores para que se registren en tu club.
-                  </p>
-                </div>
-              )}
             </>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
@@ -464,77 +431,24 @@ function RegisterPage() {
                 {role === "physio" ? "Tu club / equipo" : "Club al que perteneces"}
               </div>
 
-              {role === "physio" ? (
-                <>
-                  <div className="mb-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setClubMode("create")}
-                      className={cn(
-                        "flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
-                        clubMode === "create" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
-                      )}
-                    >
-                      Crear club nuevo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setClubMode("join")}
-                      className={cn(
-                        "flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
-                        clubMode === "join" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
-                      )}
-                    >
-                      Unirme a uno existente
-                    </button>
-                  </div>
-                  {clubMode === "create" ? (
-                    <div className="space-y-2">
-                      <Label htmlFor="clubName">Nombre del club *</Label>
-                      <Input
-                        id="clubName"
-                        required
-                        placeholder="Ej. Club Deportivo Madrid"
-                        value={clubName}
-                        onChange={(e) => setClubName(e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Generaremos un código único para que invites a tus jugadores.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Label htmlFor="clubCodeJoin">Código del club *</Label>
-                      <Input
-                        id="clubCodeJoin"
-                        required
-                        placeholder="ABC123"
-                        className="font-mono uppercase tracking-widest"
-                        value={clubCode}
-                        onChange={(e) => setClubCode(sanitizeCode(e.target.value))}
-                      />
-                      {clubCodeFeedback}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="space-y-2">
-                  <Label htmlFor="clubCode">Código del club *</Label>
-                  <Input
-                    id="clubCode"
-                    required
-                    placeholder="ABC123"
-                    className="font-mono uppercase tracking-widest"
-                    value={clubCode}
-                    onChange={(e) => setClubCode(sanitizeCode(e.target.value))}
-                  />
-                  {clubCodeFeedback ?? (
-                    <p className="text-xs text-muted-foreground">
-                      Pídele a tu fisio el código de invitación de su club (6 caracteres, sin espacios).
-                    </p>
-                  )}
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="clubCode">Código del club *</Label>
+                <Input
+                  id="clubCode"
+                  required
+                  placeholder="ABC123"
+                  className="font-mono uppercase tracking-widest"
+                  value={clubCode}
+                  onChange={(e) => setClubCode(sanitizeCode(e.target.value))}
+                />
+                {clubCodeFeedback ?? (
+                  <p className="text-xs text-muted-foreground">
+                    {role === "physio"
+                      ? "Introduce el código de 6 caracteres de tu club. Si no lo tienes, pídeselo a We Fix You."
+                      : "Pídele a tu fisio el código de invitación de su club (6 caracteres, sin espacios)."}
+                  </p>
+                )}
+              </div>
             </div>
 
             <Button type="submit" className="mt-6 w-full" disabled={loading}>

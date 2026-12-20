@@ -36,6 +36,20 @@
       "when": 1797800159379,
       "tag": "0004_protect_shared_owner_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797800960424,
+      "tag": "0005_signup_no_duplicate_club",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797800998238,
+      "tag": "0006_signup_physio_join_only",
+      "breakpoints": true
     }
   ]
 }

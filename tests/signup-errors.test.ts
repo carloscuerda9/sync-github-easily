@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signupErrorMessage } from "../src/lib/signup-errors";
 
-const ctx = { creatingClub: false, clubCode: "0D233C" };
+const ctx = { clubCode: "0D233C" };
 
 describe("signupErrorMessage", () => {
   it("explains a common password instead of blaming its length", () => {

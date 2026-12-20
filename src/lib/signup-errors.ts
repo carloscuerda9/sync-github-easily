@@ -1,6 +1,5 @@
 /** Turns a sign-up error from the auth service into a Spanish message that says what to correct. */
 export interface SignupErrorContext {
-  creatingClub: boolean;
   clubCode: string;
 }
 
@@ -17,9 +16,7 @@ export function signupErrorMessage(rawMessage: string, ctx: SignupErrorContext):
   }
   if (rawMessage.includes("Código")) return rawMessage;
   if (lower.includes("database error saving new user")) {
-    return ctx.creatingClub
-      ? "No hemos podido crear tu club. Revisa el nombre del club e inténtalo de nuevo."
-      : `No hemos podido completar el registro con el código ${ctx.clubCode}. Comprueba que sea correcto y que no tenga espacios.`;
+    return `No hemos podido completar el registro con el código ${ctx.clubCode}. Comprueba que sea correcto y que no tenga espacios.`;
   }
   if (lower.includes("club")) return "Error con el código de club. Comprueba que es correcto.";
   if (lower.includes("fetch") || lower.includes("network")) {
