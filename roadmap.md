@@ -8,3 +8,8 @@
 - [ ] Confirm receipt of the recovery email and password change — waiting for the account holder to check their mailbox and use the link.
 
 Verification: password validation tests pass. The published login returned HTTP 200 and showed the recovery link. A real recovery request for the administrator account returned HTTP 200 with neutral confirmation; mobile layout and invalid-link protection passed with no browser errors. Actual email delivery and the password change remain unverified pending the account holder's confirmation.
+# Actas
+
+- [x] Owner-only Actas section: upload PDF, review, save, list, delete.
+- [x] Charts: total minutes, last-28-days load, per-match minutes, summary table.
+- [ ] Link acta player names to player accounts — waiting for the user to provide the full player list (deferred by the user).
