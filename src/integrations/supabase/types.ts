@@ -1841,6 +1841,21 @@ export type Database = {
       }
     }
     Functions: {
+      acta_load_at_date: {
+        Args: { p_club_id: string; p_fecha: string; p_match_id: string }
+        Returns: {
+          convocatorias: number
+          minutos_28d: number
+          minutos_partido: number
+          minutos_total: number
+          nombre: string
+          nombre_normalizado: string
+          partidos: number
+          puntos: number
+          salidas_lesion: number
+          titularidades: number
+        }[]
+      }
       can_access_document_path: { Args: { _path: string }; Returns: boolean }
       dispatch_push_notification: {
         Args: {

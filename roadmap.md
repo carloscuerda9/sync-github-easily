@@ -12,4 +12,5 @@ Verification: password validation tests pass. The published login returned HTTP 
 
 - [x] Owner-only Actas section: upload PDF, review, save, list, delete.
 - [x] Charts: total minutes, last-28-days load, per-match minutes, summary table.
+- [x] Match calendar with separate match load and accumulated load through the selected date.
 - [ ] Link acta player names to player accounts — waiting for the user to provide the full player list (deferred by the user).

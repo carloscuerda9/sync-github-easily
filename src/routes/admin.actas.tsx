@@ -15,7 +15,7 @@ import {
   type ActaExtraida,
   type LineaActa,
 } from "@/lib/acta";
-import { ActaCharts, type CargaJugador } from "@/components/ActaCharts";
+import { ActaCharts } from "@/components/ActaCharts";
 import { ListSkeleton } from "@/components/ListSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,7 +105,6 @@ function AdminActas() {
   const [clubs, setClubs] = useState<ClubRow[]>([]);
   const [clubId, setClubId] = useState("");
   const [matches, setMatches] = useState<MatchRow[]>([]);
-  const [carga, setCarga] = useState<CargaJugador[]>([]);
   const [loading, setLoading] = useState(true);
   const [leyendo, setLeyendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -131,42 +130,27 @@ function AdminActas() {
 
   const cargar = useCallback(async () => {
     if (!clubId) return;
-    const [m, c] = await Promise.all([
-      supabase
+    const lista: MatchRow[] = [];
+    for (let offset = 0; ; ) {
+      const { data, error } = await supabase
         .from("matches")
         .select("id,fecha,rival,competicion,local_visitante,resultado_favor,resultado_contra,acta_ref,acta_players!inner(id)")
         .eq("club_id", clubId)
         .limit(1, { referencedTable: "acta_players" })
         .order("fecha", { ascending: false })
         .order("id")
-        .limit(200),
-      supabase
-        .from("acta_player_load")
-        .select("nombre_normalizado,nombre,convocatorias,partidos,titularidades,minutos_total,minutos_28d,puntos,salidas_lesion")
-        .eq("club_id", clubId)
-        .order("minutos_total", { ascending: false })
-        .order("nombre_normalizado")
-        .limit(500),
-    ]);
-    setLoading(false);
-    if (m.error || c.error) {
-      toast.error("No se han podido cargar las actas");
-      return;
+        .range(offset, offset + 199);
+      if (error) {
+        setLoading(false);
+        toast.error("No se han podido cargar las actas");
+        return;
+      }
+      if (!data?.length) break;
+      lista.push(...data.map(({ acta_players: _omit, ...rest }) => rest));
+      offset += data.length;
     }
-    setMatches((m.data ?? []).map(({ acta_players: _omit, ...rest }) => rest) as MatchRow[]);
-    setCarga(
-      (c.data ?? []).map((r) => ({
-        nombre_normalizado: r.nombre_normalizado ?? "",
-        nombre: r.nombre ?? "",
-        convocatorias: r.convocatorias ?? 0,
-        partidos: r.partidos ?? 0,
-        titularidades: r.titularidades ?? 0,
-        minutos_total: r.minutos_total ?? 0,
-        minutos_28d: r.minutos_28d ?? 0,
-        puntos: r.puntos ?? 0,
-        salidas_lesion: r.salidas_lesion ?? 0,
-      })),
-    );
+    setMatches(lista);
+    setLoading(false);
   }, [clubId]);
 
   useEffect(() => {
@@ -521,7 +505,7 @@ function AdminActas() {
           </TabsContent>
 
           <TabsContent value="graficos">
-            <ActaCharts clubId={clubId} carga={carga} />
+            <ActaCharts key={clubId} clubId={clubId} matches={matches} />
           </TabsContent>
         </Tabs>
       )}
